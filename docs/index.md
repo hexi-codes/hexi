@@ -1,34 +1,33 @@
 # Hexi Documentation
 
-Hexi is a compact, contract-driven coding-agent runtime for local repositories.
+Hexi is a local-first, contract-driven coding-agent runtime for Python teams that want strict execution boundaries and clear audit trails.
 
-This documentation is organized as a practical handbook:
+## What Hexi does today
 
-- **Concepts** explain the execution model and design boundaries.
-- **Tutorials** walk you through concrete usage end-to-end.
-- **How-to guides** solve focused operational tasks.
-- **Reference** documents exact behavior, schemas, and interfaces.
-- **Internals** explain implementation tradeoffs in v0.1.0.
+- Runs one agent step per invocation (`hexi run`).
+- Parses strict ActionPlan JSON before any side effects.
+- Executes only policy-allowed commands and repo-scoped file operations.
+- Emits structured events to console and `.hexi/runlog.jsonl`.
 
-## Who this is for
+## Recommended reading path
 
-- Engineers who want an auditable local agent runtime.
-- Teams that need policy controls before adding automation scale.
-- Maintainers who prefer simple contracts and swappable adapters.
+1. [Quickstart](tutorials/quickstart.md)
+2. [First Successful Run](tutorials/first-run.md)
+3. [CLI](reference/cli.md)
+4. [Action Plans](concepts/action-plans.md)
+5. [Troubleshoot Failing Runs](how-to/troubleshoot-runs.md)
 
-## Core promise
+## Product boundaries
 
-One invocation, one step, clean event trail.
+Hexi is intentionally focused:
 
-```bash
-hexi run "Add one focused test for parser edge case"
-```
+- single-step execution,
+- local repository workflows,
+- explicit policies,
+- adapter-based integrations.
 
-Hexi will:
-1. Load config and policy from `.hexi/`.
-2. Ask a model for one machine-readable action plan.
-3. Execute allowed actions only.
-4. Emit structured events to console + `.hexi/runlog.jsonl`.
-5. Exit.
+This keeps behavior inspectable and refactors low-risk.
 
-Continue with [Vision](preface/vision.md) or jump to [Quickstart](tutorials/quickstart.md).
+## If you are integrating into your own codebase
+
+Start with [Embedded Python](tutorials/embedded-usage.md), then review [Hexagonal Architecture](reference/architecture.md).

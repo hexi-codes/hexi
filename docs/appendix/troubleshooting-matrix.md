@@ -2,8 +2,8 @@
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `Error: not a git repository` | command run outside git repo | `cd` into a git repo |
-| Doctor reports `API key source: none` | missing env var and local secret | run `hexi onboard` or export key |
-| Run fails with parse error | provider returned non-conforming JSON | narrow task prompt, retry |
-| Command blocked | not allowlisted or disallowed base command | update policy allowlist carefully |
-| No visible file changes | model emitted non-write actions only | tighten task to explicit file modifications |
+| `Error: not a git repository` during `run`/`diff` | command requires git workspace context | run from a git repo, or initialize one with `git init` |
+| Doctor shows `API key source: none` | missing env var and no local secret | run `hexi onboard` or export provider key |
+| Run fails with parse error | model output did not match ActionPlan schema | narrow prompt and validate with `hexi plan-check` |
+| Command blocked | command missing from allowlist or blocked base command | tighten prompt or add minimal allowlist entry |
+| No file changes after run | plan contained only read/list/search/emit actions | request explicit write action in task |

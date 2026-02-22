@@ -1,29 +1,26 @@
 # Safety Model
 
-Hexi applies safety at three layers.
+Hexi enforces safety at execution boundaries.
 
 ## 1) Path safety
 
-Workspace writes are resolved against repo root. Path traversal is rejected.
+All file operations are constrained to workspace root. Path traversal is rejected.
 
 ## 2) Command safety
 
-Only allowlisted commands run. Certain destructive/network command bases are blocked.
+Only allowlisted commands are permitted. Disallowed/destructive bases are blocked.
 
 ## 3) Scope safety
 
 Single-step execution naturally limits blast radius.
 
-## Safe-by-default behavior
+## 4) Context safety
 
-- bounded diff and file reads,
-- no background jobs,
-- explicit provider key checks,
-- complete runlog trail.
+Diff and file-read payloads are bounded to prevent unbounded context growth.
 
-## What to harden first in production usage
+## Recommended hardening order
 
-- tighten allowlist by repo,
-- lower diff/read caps if needed,
-- enforce branch protections around generated edits,
-- add CI checks on runlog anomalies.
+1. Keep allowlist narrow and explicit.
+2. Lower read/diff caps for sensitive repositories.
+3. Require branch-based review for all generated edits.
+4. Monitor runlog error patterns for policy tuning.

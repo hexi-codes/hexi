@@ -1,26 +1,24 @@
 # RunStepService Walkthrough
 
-`RunStepService` is the orchestration center of Hexi.
+`RunStepService` is Hexi's orchestration use case.
 
 ## Responsibilities
 
-1. initialize memory state
-2. load model config and policy
-3. emit start event
-4. gather git status + diff context
-5. request and parse action plan
-6. execute actions with safety checks
-7. emit final review + done events
+1. ensure `.hexi` state exists,
+2. load model config and policy,
+3. emit start/progress events,
+4. gather bounded workspace context,
+5. request and parse ActionPlan,
+6. execute actions through ports,
+7. emit `review` and terminal `done`.
 
-## Failure handling
+## Failure behavior
 
-- model parse failures produce `error` and terminal `done`.
-- action failures produce `error`, then review + terminal `done`.
+- plan parse errors emit `error` then terminal `done`.
+- action execution errors emit `error`, `review`, then terminal `done`.
 
-## Intentional limitations
+## Why this shape matters
 
-- no retries,
-- no background loops,
-- no concurrency.
-
-This keeps behavior auditable for v0.1.0.
+- orchestration remains in core,
+- side effects stay in adapters,
+- behavior is testable with fake ports.

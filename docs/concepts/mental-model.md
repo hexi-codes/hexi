@@ -1,26 +1,24 @@
 # Mental Model
 
-Think of Hexi as a tiny deterministic shell around non-deterministic models.
+Hexi is a deterministic execution shell around non-deterministic models.
 
-## Pipeline
+## Run pipeline
 
-1. **Input**: a task string.
-2. **Context**: current git status + bounded diff.
-3. **Plan**: model returns strict ActionPlan JSON.
-4. **Execution**: read/write/run/emit actions under policy.
-5. **Review**: final review event with status + diff snippet.
-6. **Done**: process exits.
+1. Input task arrives.
+2. Repo context is collected (`git status`, bounded `git diff`).
+3. Model emits ActionPlan JSON.
+4. Plan is validated.
+5. Actions execute through ports/adapters under policy.
+6. Review and done events are emitted.
 
 ## Why this works
 
-- Model creativity is constrained into a typed action envelope.
-- Execution is policy-controlled and local-only.
-- Observability is consistent via event schema.
+- Model creativity is constrained into a typed plan.
+- Execution is bounded by policy and workspace guards.
+- Event logs provide replayable operational evidence.
 
-## What Hexi does not do
+## Failure model
 
-- no autonomous multi-step loops,
-- no daemonized task manager,
-- no hidden memory store.
-
-Those are future options, not v0.1.0 defaults.
+- Invalid plan shape fails early.
+- Disallowed command/path fails at execution boundary.
+- Each failure emits structured `error` and terminal `done` events.

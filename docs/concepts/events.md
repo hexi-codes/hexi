@@ -1,30 +1,29 @@
 # Events
 
-Events are Hexi's operational contract.
+Events are Hexi's primary observability contract.
 
 ## Event fields
 
 - `type`: `progress | question | review | artifact | error | done`
-- `one_line_summary`: concise human-readable summary
-- `blocking`: whether user intervention is needed
-- `payload`: structured details
+- `one_line_summary`: concise operator-facing summary
+- `blocking`: whether user input/action is required
+- `payload`: structured machine-readable details
 
-## Why events are central
+## Where events go
 
-- Console output is just one view.
-- `.hexi/runlog.jsonl` is append-only evidence of behavior.
-- External tools can parse events without scraping text.
+- Rich console output for live operator feedback
+- `.hexi/runlog.jsonl` for durable run history
 
-## Typical sequence
+## Typical event sequence
 
-1. `progress`: run start
-2. `progress`: action plan parsed
-3. `artifact` / `question` / `error`: action outcomes
-4. `review`: final local state summary
-5. `done`: final status marker
+1. `progress` (run started)
+2. `progress` (plan parsed)
+3. action-level events (`artifact`, `question`, or `error`)
+4. `review` (git status/diff summary)
+5. `done` (terminal status)
 
-## Event quality guidelines
+## Event quality rules
 
-- Summaries should be specific and short.
-- Payload should carry machine-usable keys.
-- Errors should include causal messages, not generic failure text.
+- Keep summaries short and specific.
+- Put parsable details in payload keys.
+- Include actionable error causes, not generic messages.

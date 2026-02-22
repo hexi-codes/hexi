@@ -1,18 +1,27 @@
 # Configure Providers
 
-Hexi supports multiple providers via `[model]` + `[providers.*]` blocks.
+Hexi provider selection is driven by:
 
-## OpenRouter package install options
+- `[model]` for active provider/model
+- `[providers.<name>]` for adapter-specific settings
+- env vars (preferred) or `.hexi/local.toml` for secrets
 
-- HTTP adapter only:
+## Optional package installs
+
+OpenRouter HTTP adapter:
+
 ```bash
 pip install -e ".[openrouter-http]"
 ```
-- SDK adapter only:
+
+OpenRouter SDK adapter:
+
 ```bash
 pip install -e ".[openrouter-sdk]"
 ```
-- Both OpenRouter adapters:
+
+Both OpenRouter adapters:
+
 ```bash
 pip install -e ".[openrouter]"
 ```
@@ -28,6 +37,8 @@ model = "openai/gpt-4o-mini"
 base_url = "https://openrouter.ai/api/v1"
 api_style = "openai"
 ```
+
+`api_style` may be `openai` or `anthropic`.
 
 ## OpenRouter SDK
 
@@ -57,4 +68,11 @@ model = "claude-3-5-sonnet-latest"
 
 [providers.anthropic_compat]
 base_url = "https://api.anthropic.com"
+```
+
+## Validate provider setup
+
+```bash
+hexi doctor
+hexi doctor --probe-model
 ```

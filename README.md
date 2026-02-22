@@ -1,6 +1,6 @@
-# Hexi v0.3.0
+# Hexi v0.3.1
 
-![Hexi Saturn Hexagon](https://raw.githubusercontent.com/aognio/hexi/main/assets/images/hexi-saturn-hexagon-1024x1024.png)
+![Hexi Saturn Hexagon](https://raw.githubusercontent.com/hexi-codes/hexi/main/assets/images/hexi-saturn-hexagon-1024x1024.png)
 
 Hexi is a minimal, contract-driven (hexagonal) coding-agent runtime and CLI.
 It runs exactly one agent step per invocation against a local git repository.
@@ -59,7 +59,7 @@ Re-run onboarding to update `.hexi/local.toml`.
 
 ## What it is not
 - No daemon, no background workers, no web UI
-- No MCP server and no SQLite in v0.3.0
+- No MCP server and no SQLite
 - No multi-agent orchestration
 
 
@@ -129,6 +129,18 @@ mkdocs serve
 ```
 
 Read the Docs config is in `.readthedocs.yml`.
+
+Documentation map:
+- Start Here: install to first successful run
+- Use Hexi: CLI, ActionPlans, providers, templates
+- Build With Hexi: embedded runtime, adapters, examples
+- Operate Hexi: safety, troubleshooting, team rollout, release flow
+- Reference: config, Python API, schemas
+
+Docs quality loop:
+- Canonical front door: `docs/index.md`
+- Theme guide: `THEME.md`
+- Self-critique/backlog: `docs/appendix/documentation-review.md`
 
 CI runs on GitHub Actions and validates:
 - `poe check` (tests + docs build)

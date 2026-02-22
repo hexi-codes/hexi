@@ -1,16 +1,19 @@
 # Examples Overview
 
-Hexi ships with three example projects in `examples/`.
-Hexi also ships five native project templates in `templates/`.
+Hexi includes runnable examples and scaffold templates for different integration styles.
 
-## `todo_refiner`
+## Runnable examples (`examples/`)
 
-A minimal wrapper around the `hexi` CLI. Best for immediate adoption.
+- `todo_refiner`: CLI wrapper pattern around `hexi run`
+- `embedded_step`: direct Python embedding with `RunStepService`
+- `policy_loop`: human-gated multi-invocation workflow
 
-## `embedded_step`
+## Native templates (`templates/`)
 
-Direct Python embedding using `RunStepService`. Best for library-style integration.
+- `hexi-python-lib`
+- `hexi-fastapi-service`
+- `hexi-typer-cli`
+- `hexi-data-job`
+- `hexi-agent-worker`
 
-## `policy_loop`
-
-A human-gated multi-invocation flow. Best for iterative workflows without background services.
+Use `hexi new` for deterministic scaffolding, or `hexi demo` for interactive idea-driven scaffolding.

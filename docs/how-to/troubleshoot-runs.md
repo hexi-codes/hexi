@@ -1,39 +1,49 @@
 # Troubleshoot Failing Runs
 
-Use this flow when a run fails.
+Use this sequence when `hexi run` fails or produces unexpected behavior.
 
-## 1) Check doctor
+## 1) Confirm environment and keys
 
 ```bash
 hexi doctor
 ```
 
-If key source is `none`, fix credentials first.
+If API key source is `none`, resolve credentials first.
 
-## 2) Check runlog
+## 2) Validate plan independently
 
 ```bash
-tail -n 100 .hexi/runlog.jsonl
+hexi plan-check --file examples/action_plans/mixed_step.json
+```
+
+For your own plan files, use the same command before execution.
+
+## 3) Inspect runlog events
+
+```bash
+tail -n 120 .hexi/runlog.jsonl
 ```
 
 Look for:
 
-- parse errors,
-- disallowed commands,
-- file/path errors.
+- parse failures,
+- disallowed command errors,
+- path/write guard violations.
 
-## 3) Narrow task scope
-
-Broad tasks increase plan ambiguity. Use precise, local instructions.
-
-## 4) Verify policy
-
-If command execution failed, compare command to allowlist entries.
-
-## 5) Retry with bounded goal
-
-Example:
+## 4) Replay deterministically
 
 ```bash
-hexi run "Only update tests/test_parser.py; do not modify source files"
+hexi apply --plan <plan.json> --task "debug replay"
+```
+
+This removes model variance from debugging.
+
+## 5) Narrow task scope
+
+Over-broad prompts increase plan ambiguity.
+
+Prefer:
+
+```bash
+hexi run "Only update tests/test_parser.py; run pytest tests/test_parser.py"
 ```

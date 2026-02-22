@@ -1,61 +1,52 @@
 # Quickstart
 
-This is the fastest path to a successful run.
+This is the fastest path to a valid end-to-end run.
 
-## 1. Install
+## 1) Install
 
 ```bash
 pip install -e .
 ```
 
-Optional:
+Optional OpenRouter adapters:
 
 ```bash
-pip install -e ".[openrouter-sdk]"
+pip install -e ".[openrouter]"
 ```
 
-If you want the OpenRouter HTTP adapter:
-
-```bash
-pip install -e ".[openrouter-http]"
-```
-
-## 2. Enter a git repo
-
-```bash
-cd /path/to/repo
-git status
-```
-
-## 3. Initialize Hexi
+## 2) Initialize Hexi state in your current folder
 
 ```bash
 hexi init
 ```
 
-## 4. Onboard
+This creates `.hexi/config.toml`, `.hexi/local.toml`, and `.hexi/runlog.jsonl`.
+
+## 3) Configure provider and model
 
 ```bash
 hexi onboard
 ```
 
-Choose provider/model. Paste key if you want local key storage.
-
-## 5. Verify
+## 4) Validate setup
 
 ```bash
 hexi doctor
 ```
 
-## 6. Run one step
+Expected: provider/model detected and key source not `none`.
+
+## 5) Run one agent step
 
 ```bash
-hexi run "Add one focused unit test for a parser edge case"
+hexi run "Add one focused parser edge-case test and run pytest"
 ```
 
-## 7. Inspect artifacts
+## 6) Inspect output
 
 ```bash
 hexi diff
 tail -n 50 .hexi/runlog.jsonl
 ```
+
+If the run fails, go directly to [Troubleshoot Failing Runs](../how-to/troubleshoot-runs.md).

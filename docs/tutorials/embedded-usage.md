@@ -1,36 +1,39 @@
-# Embedded Python Usage
+# Embedded Python
 
-Hexi can be used as a library from your own Python app.
+Use Hexi as a Python library when you need custom orchestration around one-step runs.
 
-## Minimal embedded flow
+## Minimal embedded usage
 
 ```python
 from pathlib import Path
-from hexi.adapters.workspace_local_git import LocalGitWorkspace
-from hexi.adapters.memory_file import FileMemory
-from hexi.adapters.exec_local import LocalExec
+
 from hexi.adapters.events_console import ConsoleEventSink
+from hexi.adapters.exec_local import LocalExec
+from hexi.adapters.memory_file import FileMemory
 from hexi.adapters.model_openrouter_http import OpenRouterHTTPModel
+from hexi.adapters.workspace_local_git import LocalGitWorkspace
 from hexi.core.service import RunStepService
 
-ws = LocalGitWorkspace(Path.cwd())
-mem = FileMemory(ws.repo_root())
-mem.ensure_initialized()
-mem.apply_api_key_to_env(mem.load_model_config().provider)
+workspace = LocalGitWorkspace(Path.cwd())
+memory = FileMemory(workspace.repo_root())
+memory.ensure_initialized()
+config = memory.load_model_config()
+memory.apply_api_key_to_env(config.provider)
 
-svc = RunStepService(
+service = RunStepService(
     model=OpenRouterHTTPModel(),
-    workspace=ws,
+    workspace=workspace,
     executor=LocalExec(),
     events=ConsoleEventSink(),
-    memory=mem,
+    memory=memory,
 )
 
-result = svc.run_once("Add one focused test")
+result = service.run_once("Add one focused unit test")
 print(result.success)
 ```
 
 ## When to embed
 
-- You want custom orchestration around one-step calls.
-- You need tighter integration with existing Python tooling.
+- you need application-specific event sinks,
+- you want tighter orchestration around run lifecycle,
+- you want to compose Hexi with existing Python workflows.

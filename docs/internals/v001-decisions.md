@@ -1,26 +1,24 @@
-# v0.1.0 Scope Decisions
+# Historical Scope Notes
 
-These decisions are intentional, not omissions.
+This page captures early scope decisions that shaped Hexi's contract boundaries.
 
-## Included
+## Early included capabilities
 
 - single-step runtime
-- local git workspace operations
-- strict action plan contract
+- local workspace operations
+- strict ActionPlan contract
 - structured event logging
-- multi-provider model adapters
+- multiple model adapter styles
 
-## Excluded
+## Early excluded capabilities
 
 - background workers
-- multi-step autonomous loops
-- database persistence
-- plugin/registry systems
+- autonomous multi-step loops
+- database-backed state
+- plugin registries
 
-## Why this was chosen
+## Why these notes are still kept
 
-- ship fast,
-- keep architecture coherent,
-- preserve refactor freedom.
+They explain why core contracts emphasize bounded execution and adapter swappability.
 
-The next versions can add capabilities without changing core contracts.
+These are historical notes, not a frozen product roadmap.

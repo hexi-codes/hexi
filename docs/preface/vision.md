@@ -1,40 +1,32 @@
-# Vision
+# Product Vision
 
-Hexi exists to make coding agents **boring in the best way**: inspectable, bounded, and replaceable.
+Hexi aims to make coding-agent execution boring, inspectable, and composable.
 
-## The gap Hexi targets
+## The operating principle
 
-Many agent tools are either:
+Model output is treated as structured data, not trusted prose.
 
-- too minimal to operationalize, or
-- too heavy to trust quickly.
+That means:
 
-Hexi sits in the middle: strong execution boundaries with a small code footprint.
+- strict plan parsing before execution,
+- policy checks before command/file actions,
+- structured event logs for every run.
 
-## Product thesis
+## Why this design exists
 
-- Treat model output as **data contracts**, not prose.
-- Keep orchestration in a tiny core service.
-- Push side effects to adapters behind ports.
-- Make the runlog the source of operational truth.
+Many agent tools optimize for autonomy first. Hexi optimizes for control first.
 
-## Design constraints for v0.1.0
+This tradeoff is deliberate for teams that need:
 
-- Single-step loop only.
-- Local git repo only.
-- No background workers.
-- No database.
-- No plugin registry.
+- predictable local behavior,
+- easier debugging,
+- clean architectural boundaries,
+- safer adoption in real repositories.
 
-These constraints are deliberate. They keep refactors cheap and behavior legible.
+## Direction
 
-## Long-term direction
+Hexi will continue expanding through adapters and policy capabilities while preserving the same core contract:
 
-Hexi can expand in layers without breaking contracts:
-
-- richer policy checks,
-- stronger review artifacts,
-- more model adapters,
-- optional persistence upgrades.
-
-The core contract should remain stable as internals evolve.
+- one invocation,
+- one validated plan,
+- one auditable outcome.

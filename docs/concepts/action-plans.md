@@ -1,6 +1,6 @@
 # Action Plans
 
-Hexi requires model output in a strict JSON action-plan format.
+ActionPlan is the execution contract between model output and runtime behavior.
 
 ## Core shape
 
@@ -12,27 +12,36 @@ Hexi requires model output in a strict JSON action-plan format.
     {"kind": "list", "path": "src", "glob": "**/*.py", "limit": 100},
     {"kind": "search", "query": "RunStepService", "path": "src", "glob": "**/*.py", "limit": 20},
     {"kind": "write", "path": "...", "content": "..."},
-    {"kind": "run", "command": "..."},
+    {"kind": "run", "command": "pytest -q"},
     {"kind": "emit", "event_type": "progress", "message": "...", "blocking": false, "payload": {}}
   ]
 }
 ```
 
-## Why strict JSON
+## Supported action kinds
 
-- predictable parser behavior,
-- testable validation paths,
-- clear adapter boundaries.
+- `read`
+- `write`
+- `list`
+- `search`
+- `run`
+- `emit`
 
-## Validation outcomes
+## Validation behavior
 
-- Invalid shape -> parse error event + done failure.
-- Valid shape + disallowed action -> execution error event + review + done failure.
+- Invalid JSON or schema mismatch -> parse failure.
+- Unsupported action shape -> parse failure.
+- Valid plan but policy violation -> execution failure event.
 
-## Practical advice
+## Why this contract matters
 
-When tuning prompts or models, optimize for:
+- deterministic parser behavior,
+- auditable runtime decisions,
+- clear boundary between model and executor.
 
-- fewer actions,
-- deterministic writes,
-- explicit run commands that align with policy allowlists.
+## Tooling commands
+
+```bash
+hexi plan-check --file examples/action_plans/mixed_step.json
+hexi apply --plan examples/action_plans/mixed_step.json --task "ActionPlan debug run"
+```

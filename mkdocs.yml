@@ -8,51 +8,50 @@ theme:
   custom_dir: docs_theme/hexi_docs
 
 nav:
-  - Home:
+  - Start Here:
     - Overview: index.md
-    - Vision: preface/vision.md
-  - Concepts:
-    - Mental Model: concepts/mental-model.md
-    - Events: concepts/events.md
-    - Action Plans: concepts/action-plans.md
-    - Safety Model: concepts/safety.md
-    - Provider Strategy: concepts/providers.md
-  - Tutorials:
+    - Product Vision: preface/vision.md
     - Quickstart: tutorials/quickstart.md
-    - First Real Run: tutorials/first-run.md
-    - Embedded Python Usage: tutorials/embedded-usage.md
-    - Team Bootstrap: tutorials/team-bootstrap.md
-  - How-To:
-    - Configure Providers: how-to/configure-providers.md
-    - Automate Dev + Release: how-to/automate-dev-release.md
+    - First Successful Run: tutorials/first-run.md
+  - Use Hexi:
+    - CLI: reference/cli.md
+    - Action Plans: concepts/action-plans.md
+    - Events: concepts/events.md
+    - Providers: how-to/configure-providers.md
+    - Templates: reference/templates.md
+  - Build With Hexi:
+    - Embedded Python: tutorials/embedded-usage.md
+    - Add A Model Adapter: how-to/add-model-adapter.md
+    - Examples Overview: examples/index.md
+    - Templates Walkthrough: examples/templates-walkthrough.md
+    - "Example: Todo Refiner": examples/todo-refiner.md
+    - "Example: Embedded Step": examples/embedded-step.md
+    - "Example: Policy Loop": examples/policy-loop.md
+  - Operate Hexi:
+    - Safety Model: concepts/safety.md
     - Write Safe Policies: how-to/write-policies.md
     - Troubleshoot Failing Runs: how-to/troubleshoot-runs.md
-    - Add A Model Adapter: how-to/add-model-adapter.md
+    - Troubleshooting Matrix: appendix/troubleshooting-matrix.md
+    - Team Bootstrap: tutorials/team-bootstrap.md
+    - Automate Dev + Release: how-to/automate-dev-release.md
     - Contribute Changes: how-to/contribute.md
-  - Reference:
-    - CLI: reference/cli.md
-    - Configuration: reference/configuration.md
-    - Templates: reference/templates.md
-    - Python API: reference/python-api.md
-    - Event Schema: reference/event-schema.md
-    - ActionPlan Schema: reference/actionplan-schema.md
-    - Architecture: reference/architecture.md
-  - Examples:
-    - Overview: examples/index.md
-    - Templates Walkthrough: examples/templates-walkthrough.md
-    - Todo Refiner: examples/todo-refiner.md
-    - Embedded Step: examples/embedded-step.md
-    - Policy Loop: examples/policy-loop.md
-  - Internals:
+  - Architecture:
+    - Mental Model: concepts/mental-model.md
+    - Hexagonal Architecture: reference/architecture.md
     - RunStepService Walkthrough: internals/run-step-service.md
     - Storage Layering: internals/storage-layering.md
     - Testing Strategy: internals/testing-strategy.md
-    - v0.0.1 Scope Decisions: internals/v001-decisions.md
+  - Reference:
+    - Configuration: reference/configuration.md
+    - Python API: reference/python-api.md
+    - Event Schema: reference/event-schema.md
+    - ActionPlan Schema: reference/actionplan-schema.md
   - Appendix:
-    - Provenance: appendix/provenance.md
     - FAQ: appendix/faq.md
-    - Troubleshooting Matrix: appendix/troubleshooting-matrix.md
+    - Documentation Review: appendix/documentation-review.md
+    - Provenance: appendix/provenance.md
     - Glossary: appendix/glossary.md
+    - Historical Scope Notes: internals/v001-decisions.md
 
 markdown_extensions:
   - fenced_code

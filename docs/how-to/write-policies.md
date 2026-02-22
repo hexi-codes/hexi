@@ -1,30 +1,29 @@
 # Write Safe Policies
 
-Policy is the main control surface for command execution.
+Policy is the control plane for local execution.
 
-## Start restrictive
-
-Example:
+## Minimal restrictive baseline
 
 ```toml
 [policy]
 allow_commands = [
   "git status",
   "git diff",
-  "pytest tests/test_parser.py",
+  "pytest tests/test_parser.py"
 ]
 max_diff_chars = 3000
 max_file_read_chars = 3000
 ```
 
-## Policy tuning checklist
+## Design rules
 
-- Remove generic commands if possible.
 - Prefer exact commands over broad prefixes.
-- Keep output bounds reasonable.
+- Keep allowlist short and repository-specific.
+- Allow only commands you are willing to run manually.
 
-## Review loop
+## Policy tuning loop
 
-1. Run tasks with strict policy.
-2. Observe blocked commands in events.
-3. Add only the minimum required allowlist entries.
+1. Run narrow tasks.
+2. Inspect blocked actions in runlog.
+3. Add only minimal required allowlist entries.
+4. Re-run and verify no overbroad permissions were introduced.

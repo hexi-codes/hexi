@@ -1,38 +1,69 @@
 # CLI Reference
 
-## `hexi --help` / `hexi help`
+Global options:
 
-Shows command help. Hexi also displays help when run without arguments.
-
-Use global verbosity flags on any command:
-
-- `-v`: include trace lines and richer payload output
-- `-vv`: include maximal payload output
-
-## `hexi --version` / `hexi version`
-
-Prints the installed Hexi version.
+- `--help` (or `hexi help`)
+- `--version` (or `hexi version`)
+- `-v` / `-vv` for runtime verbosity
 
 ## `hexi init`
 
-Creates repository-scoped state files:
+Initializes `.hexi/` files in the current folder (or git root when detected).
+
+Creates:
 
 - `.hexi/config.toml`
 - `.hexi/local.toml`
 - `.hexi/runlog.jsonl`
 
-Works in bootstrap mode outside git repos.
-
 ## `hexi onboard`
 
-Interactive setup for provider/model and optional local key storage.
-Works in bootstrap mode outside git repos.
+Interactive provider/model setup with optional local key storage.
+
+## `hexi doctor`
+
+Diagnostics for:
+
+- workspace mode (git repo or bootstrap mode),
+- config presence,
+- provider/model resolution,
+- API key source (`env`, `local`, `none`).
+
+Optional live probe:
+
+```bash
+hexi doctor --probe-model
+```
+
+## `hexi run "<task>"`
+
+Executes one model-planned step and exits.
+
+Exit codes:
+
+- `0` success
+- `1` run failure
+- `2` setup/config error
+
+## `hexi apply --plan <file>`
+
+Executes a validated ActionPlan JSON directly (no model call).
+
+Use for deterministic debugging and replay.
+
+## `hexi plan-check --file <file>`
+
+Validates ActionPlan JSON and reports parse issues before execution.
+
+## `hexi diff`
+
+Prints bounded `git diff` for current workspace.
 
 ## `hexi new`
 
-Scaffolds a project from a built-in template.
+Scaffolds a project from built-in templates.
 
-Key options:
+Main options:
 
 - `--template`
 - `--name`
@@ -43,47 +74,4 @@ Key options:
 
 ## `hexi demo`
 
-Runs a fancy interactive flow:
-
-- random idea mode,
-- model-generated 3-idea mode,
-- custom prompt mode,
-
-then scaffolds a selected template.
-
-## `hexi run "<task>"`
-
-Runs one agent step.
-
-Exit codes:
-
-- `0`: successful run
-- `1`: run completed with failure state
-- `2`: environment/setup error
-
-## `hexi apply --plan plan.json`
-
-Executes one validated ActionPlan JSON file directly.
-
-Use this for:
-
-- debugging parser/executor behavior
-- replaying a saved plan without model calls
-- deterministic policy and workspace troubleshooting
-
-## `hexi diff`
-
-Prints bounded git diff.
-
-## `hexi doctor`
-
-Checks:
-
-- repo context
-- active provider/model
-- config + local config paths
-- API key source (`env`, `local`, `none`)
-
-Optional live probe:
-
-- `hexi doctor --probe-model`
+Interactive demo flow that proposes or generates project ideas, scaffolds a template, and can run one customization step.

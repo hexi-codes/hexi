@@ -1,30 +1,38 @@
-# Template Walkthrough
+# Templates Walkthrough
 
-This page shows how to pick and bootstrap a template quickly.
+This page shows a clean template workflow from scaffold to first run.
 
-## Choose by goal
+## 1) Pick a template
 
-- Library work: `hexi-python-lib`
+- Library: `hexi-python-lib`
 - API service: `hexi-fastapi-service`
 - CLI tool: `hexi-typer-cli`
 - Data automation: `hexi-data-job`
-- Embedded agent runtime: `hexi-agent-worker`
+- Embedded runtime: `hexi-agent-worker`
 
-## Fast bootstrap commands
+## 2) Scaffold project
 
 ```bash
-cp -R templates/hexi-typer-cli ./my-cli
+hexi new --template hexi-typer-cli --name my-cli --git-init
 cd my-cli
-git init
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .[dev]
-make hexi-doctor
-make test
 ```
 
-## Run first agent step
+## 3) Install dependencies
 
 ```bash
-make hexi-run TASK="Add one small improvement and matching tests"
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+## 4) Verify setup
+
+```bash
+hexi doctor
+```
+
+## 5) Run first agent step
+
+```bash
+hexi run "Add one tiny improvement and matching tests"
 ```

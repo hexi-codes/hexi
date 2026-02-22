@@ -1,48 +1,40 @@
-# First Real Run
+# First Successful Run
 
-This tutorial shows a realistic first run with decision points.
+This walkthrough is a stricter "first real run" with explicit checks.
 
-## Scenario
+## Goal
 
-You want Hexi to add a small test and run pytest.
+Produce a small, reviewable code change and verify events are complete.
 
-## Step-by-step
+## Steps
 
-1. Create a branch.
+1. Create a branch:
 ```bash
 git checkout -b codex/hexi-first-run
 ```
 
-2. Run onboarding if needed.
+2. Confirm setup:
 ```bash
-hexi onboard
+hexi doctor
 ```
 
-3. Execute a concrete task.
+3. Run a narrow task:
 ```bash
-hexi run "Add one test for empty-input handling in parser and run pytest"
+hexi run "Only edit tests/test_parser.py to add empty-input coverage; run pytest tests/test_parser.py"
 ```
 
-4. Review output.
+4. Validate results:
 ```bash
 hexi diff
-```
-
-5. Inspect event log.
-```bash
 tail -n 100 .hexi/runlog.jsonl
 ```
 
-6. Decide next step.
-- If done: keep changes.
-- If partial: run a follow-up single step with a narrower task.
+## Success criteria
 
-## Good task phrasing
+- Diff is small and understandable.
+- Runlog includes `progress`, `review`, and terminal `done`.
+- No unexpected file edits outside requested scope.
 
-- "Add one test for X and run pytest path/to/test_file.py"
-- "Refactor only function Y in file Z; do not touch imports"
+## If not successful
 
-## Poor task phrasing
-
-- "Improve everything"
-- "Refactor the whole repo"
+Use [Action Plans](../concepts/action-plans.md) plus `hexi plan-check` and `hexi apply` for deterministic troubleshooting.

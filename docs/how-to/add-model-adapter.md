@@ -1,12 +1,10 @@
 # Add A Model Adapter
 
-To add a new provider:
+This guide describes how to add a provider without changing core orchestration.
 
-## 1. Implement model adapter
+## 1) Implement adapter
 
-Create `hexi.adapters.model_<provider>.py` implementing `plan_step(config, system_prompt, user_prompt) -> str`.
-
-## 2. Keep adapter responsibilities narrow
+Create `hexi.adapters.model_<provider>.py` with adapter responsibilities only:
 
 - auth/header handling,
 - request formatting,
@@ -14,16 +12,27 @@ Create `hexi.adapters.model_<provider>.py` implementing `plan_step(config, syste
 
 Do not add orchestration logic in adapters.
 
-## 3. Register provider in CLI resolver
+## 2) Register provider mapping
 
-Update `hexi.cli._pick_model` mapping.
+Update provider resolution in `hexi.cli._pick_model`.
 
-## 4. Add provider config block
+## 3) Support provider config block
 
-Support `[providers.<provider>]` in TOML parsing.
+Load `[providers.<provider>]` values through memory/config parsing.
 
-## 5. Add tests
+## 4) Add tests
 
-- success parse path
-- non-200 / error path
-- key missing path
+Required coverage:
+
+- success response parsing,
+- non-200/provider error handling,
+- missing key failure path.
+
+## 5) Validate end-to-end
+
+Run:
+
+```bash
+PYTHONPATH=src pytest -q
+hexi doctor --probe-model
+```

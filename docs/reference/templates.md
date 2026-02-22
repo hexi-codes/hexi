@@ -1,10 +1,8 @@
 # Template Catalog
 
-Hexi ships five native templates designed for immediate real use.
+Hexi ships five practical templates with built-in `.hexi` integration.
 
-All templates include built-in Hexi integration from day one.
-
-## 1) `hexi-python-lib`
+## `hexi-python-lib`
 
 Use for package/library work.
 
@@ -12,9 +10,9 @@ Includes:
 
 - `src/` package + unit tests
 - `.hexi/` defaults
-- Make targets for `test`, `hexi-doctor`, `hexi-run`
+- helper make targets (`test`, `hexi-doctor`, `hexi-run`)
 
-## 2) `hexi-fastapi-service`
+## `hexi-fastapi-service`
 
 Use for API service starts.
 
@@ -24,7 +22,7 @@ Includes:
 - API tests
 - `.hexi/` defaults + runner targets
 
-## 3) `hexi-typer-cli`
+## `hexi-typer-cli`
 
 Use for developer CLI tooling.
 
@@ -34,32 +32,29 @@ Includes:
 - CLI tests
 - `.hexi/` defaults + helper targets
 
-## 4) `hexi-data-job`
+## `hexi-data-job`
 
-Use for ETL/report style scripts.
+Use for ETL/report-style scripts.
 
 Includes:
 
-- dry-run command
+- dry-run entrypoint
 - data input/output folders
 - test harness
 - `.hexi/` defaults
 
-## 5) `hexi-agent-worker`
+## `hexi-agent-worker`
 
-Use for embedding Hexi runtime directly.
+Use for embedded runtime patterns.
 
 Includes:
 
 - `RunStepService` embedded entrypoint
 - adapter wiring example
-- `.hexi/` defaults and helper targets
+- `.hexi/` defaults + helper targets
 
-## Bootstrap pattern
+## Scaffold command
 
 ```bash
-cp -R templates/hexi-python-lib /tmp/my-new-project
-cd /tmp/my-new-project
-git init
-hexi doctor
+hexi new --template hexi-python-lib --name my-project --git-init
 ```

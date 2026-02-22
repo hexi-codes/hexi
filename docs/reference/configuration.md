@@ -1,10 +1,19 @@
 # Configuration Reference
 
+Hexi uses layered TOML plus environment variables.
+
 ## Files
 
 - `.hexi/config.toml`: shared defaults
-- `.hexi/local.toml`: local overrides and optional secrets
-- `.hexi/runlog.jsonl`: append-only events
+- `.hexi/local.toml`: machine-local overrides and optional local secrets
+- `.hexi/runlog.jsonl`: append-only event log
+
+## Precedence
+
+1. Environment variables
+2. `.hexi/local.toml`
+3. `.hexi/config.toml`
+4. Internal defaults
 
 ## Model section
 
@@ -14,11 +23,6 @@ provider = "openai_compat"
 model = "gpt-4o-mini"
 ```
 
-Fields:
-
-- `provider`: selected adapter key
-- `model`: provider-specific model id
-
 ## Provider blocks
 
 ```toml
@@ -27,7 +31,12 @@ base_url = "https://openrouter.ai/api/v1"
 api_style = "openai"
 ```
 
-Fields vary by provider.
+Supported provider keys:
+
+- `openrouter_http`
+- `openrouter_sdk`
+- `openai_compat`
+- `anthropic_compat`
 
 ## Policy section
 
@@ -40,7 +49,13 @@ max_file_read_chars = 4000
 
 ## Secrets
 
-Use env vars first. Optional local fallback in `.hexi/local.toml`:
+Preferred via environment variables:
+
+- `OPENROUTER_API_KEY`
+- `OPENAI_API_KEY`
+- `ANTHROPIC_API_KEY`
+
+Optional local fallback:
 
 ```toml
 [secrets]
