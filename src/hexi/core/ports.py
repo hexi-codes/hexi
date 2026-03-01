@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .domain import Event, ModelConfig, Policy
+from .runtime import RuntimeEvent, SessionState
 
 
 class ModelPort(Protocol):
@@ -62,4 +63,24 @@ class MemoryPort(Protocol):
         ...
 
     def append_runlog(self, event: Event) -> None:
+        ...
+
+
+class SessionStorePort(Protocol):
+    def ensure_initialized(self) -> None:
+        ...
+
+    def save_state(self, state: SessionState) -> None:
+        ...
+
+    def load_state(self, session_id: str) -> SessionState:
+        ...
+
+    def append_events(self, session_id: str, events: list[RuntimeEvent]) -> None:
+        ...
+
+    def load_events(self, session_id: str) -> list[dict[str, object]]:
+        ...
+
+    def list_session_ids(self) -> list[str]:
         ...

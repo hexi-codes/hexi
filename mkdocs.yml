@@ -44,6 +44,7 @@ nav:
   - Reference:
     - Configuration: reference/configuration.md
     - Python API: reference/python-api.md
+    - Runtime Protocol: reference/runtime-protocol.md
     - Event Schema: reference/event-schema.md
     - ActionPlan Schema: reference/actionplan-schema.md
   - Appendix:

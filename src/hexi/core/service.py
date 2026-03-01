@@ -46,6 +46,12 @@ class RunStepService:
         self.memory.append_runlog(event)
         acc.append(event)
 
+    def _workspace_mode(self) -> str:
+        is_git_repo = getattr(self.workspace, "is_git_repo", None)
+        if callable(is_git_repo):
+            return "git" if bool(is_git_repo()) else "filesystem"
+        return "git"
+
     def _run_plan_internal(self, task: str, thread_id: str, plan: ActionPlan, source: str) -> StepResult:
         policy = self.memory.load_policy()
         out_events: list[Event] = []
@@ -178,16 +184,23 @@ class RunStepService:
 
         final_status = self.workspace.git_status()
         final_diff = self.workspace.git_diff(policy.max_diff_chars)
+        review_payload: dict[str, object] = {
+            "workspace_mode": self._workspace_mode(),
+            "git_status": final_status,
+            "git_diff": final_diff,
+            "suggestion": "Run tests next" if success else "Need user decision",
+        }
+        changed_files_fn = getattr(self.workspace, "changed_files", None)
+        if callable(changed_files_fn):
+            changed_files = changed_files_fn()
+            if changed_files:
+                review_payload["changed_files"] = changed_files
         self._emit(
             Event(
                 type="review",
                 one_line_summary="Step review",
                 blocking=False,
-                payload={
-                    "git_status": final_status,
-                    "git_diff": final_diff,
-                    "suggestion": "Run tests next" if success else "Need user decision",
-                },
+                payload=review_payload,
             ),
             out_events,
         )

@@ -3,6 +3,7 @@
 Canonical JSON schema is stored at:
 
 - `docs/contracts/event.schema.json`
+- `docs/contracts/runtime_event.schema.json`
 
 ## Required fields
 
@@ -19,6 +20,13 @@ Canonical JSON schema is stored at:
 - `artifact`
 - `error`
 - `done`
+
+`runtime_event.schema.json` extends this with transport/session envelope fields:
+
+- `session_id`
+- `run_id`
+- `seq`
+- `ts`
 
 ## Example
 

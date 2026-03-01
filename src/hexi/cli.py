@@ -19,11 +19,14 @@ from hexi import __version__
 from hexi.adapters.events_console import ConsoleEventSink
 from hexi.adapters.exec_local import LocalExec
 from hexi.adapters.memory_file import FileMemory
+from hexi.adapters.session_file import FileSessionStore
 from hexi.adapters.model_anthropic_compat import AnthropicCompatModel
 from hexi.adapters.model_openai_compat import OpenAICompatModel
 from hexi.adapters.model_openrouter_http import OpenRouterHTTPModel
 from hexi.adapters.model_openrouter_sdk import OpenRouterSDKModel
 from hexi.adapters.workspace_local_git import LocalGitWorkspace
+from hexi.core.loop import RunLoopService
+from hexi.core.session_service import SessionService
 from hexi.core.schemas import ActionPlanError, parse_action_plan
 from hexi.core.service import RunStepService
 
@@ -130,6 +133,27 @@ def _pick_model(provider: str):
 def _error_and_exit(message: str, code: int = 2) -> None:
     console.print(Panel(Text(f"Error: {message}", style="bold red"), border_style="red", title="Hexi"))
     raise typer.Exit(code=code)
+
+
+def _build_step_service(ws: LocalGitWorkspace, memory: FileMemory) -> RunStepService:
+    config = memory.load_model_config()
+    _trace(f"Workspace root: {ws.repo_root()}")
+    _trace(f"Loaded provider={config.provider}, model={config.model}")
+    memory.apply_api_key_to_env(config.provider)
+    model = _pick_model(config.provider)
+    return RunStepService(
+        model=model,
+        workspace=ws,
+        executor=LocalExec(),
+        events=ConsoleEventSink(verbose=GLOBAL_VERBOSE),
+        memory=memory,
+    )
+
+
+def _build_session_service(ws: LocalGitWorkspace, memory: FileMemory) -> SessionService:
+    loop_service = RunLoopService(_build_step_service(ws, memory))
+    store = FileSessionStore(memory.hexi_dir)
+    return SessionService(loop_service=loop_service, store=store)
 
 
 def _copy_template_tree(src: Path, destination: Path, force: bool) -> None:
@@ -676,19 +700,118 @@ def demo_cmd(
     )
 
 
+@app.command("loop", help="Run supervised multi-step loop (built from repeated single-step runs).")
+def loop_cmd(
+    task: str,
+    max_steps: int = typer.Option(3, "--max-steps", min=1, max=50, help="Maximum step count before stopping."),
+) -> None:
+    """Execute repeated run_once calls with persisted session state and stop conditions."""
+    ws, memory = _workspace_and_memory()
+    memory.ensure_initialized()
+    sessions = _build_session_service(ws, memory)
+    state = sessions.start(task=task, max_steps=max_steps)
+
+    console.print(
+        Panel(
+            f"Session: [bold]{state.session_id}[/bold]\nTask: [bold]{task}[/bold]\nMax steps: [bold]{max_steps}[/bold]",
+            title="Hexi Loop",
+            border_style="blue",
+        )
+    )
+
+    while state.status in {"running", "waiting_input"} and state.step_index < state.max_steps:
+        override: str | None = None
+        if state.status == "waiting_input":
+            override = typer.prompt("Session waiting for input. Enter next instruction", default="").strip() or None
+            if not override:
+                console.print("[yellow]No input provided. Ending loop.[/yellow]")
+                sessions.cancel(state.session_id)
+                raise typer.Exit(code=1)
+
+        step_result = sessions.run_step(session_id=state.session_id, task_override=override)
+        state = step_result.state
+
+        summary = Table(show_header=False)
+        summary.add_row("Session", state.session_id)
+        summary.add_row("Step", f"{state.step_index}/{state.max_steps}")
+        summary.add_row("Status", state.status)
+        summary.add_row("Stop reason", state.stop_reason)
+        summary.add_row("Last success", str(state.last_success))
+        console.print(Panel(summary, title="Loop Step", border_style="cyan"))
+
+        if state.status in {"completed", "failed", "cancelled"}:
+            break
+
+    exit_code = 0 if state.status == "completed" else 1
+    console.print(
+        f"Loop finished: session={state.session_id} status={state.status} stop_reason={state.stop_reason} steps={state.step_index}"
+    )
+    raise typer.Exit(code=exit_code)
+
+
+@app.command("chat", help="Interactive loop shell for quick end-to-end validation.")
+def chat_cmd(
+    task: str | None = typer.Option(None, "--task", help="Initial task. If omitted, prompt interactively."),
+    max_steps: int = typer.Option(6, "--max-steps", min=1, max=50, help="Maximum turns before stopping."),
+) -> None:
+    """Interactive operator-supervised loop using the same core runtime services."""
+    initial_task = (task or typer.prompt("Initial task", default="Add one small test and run pytest")).strip()
+    if not initial_task:
+        _error_and_exit("task cannot be empty")
+
+    ws, memory = _workspace_and_memory()
+    memory.ensure_initialized()
+    sessions = _build_session_service(ws, memory)
+    state = sessions.start(task=initial_task, max_steps=max_steps)
+
+    console.print(
+        Panel(
+            f"Session: [bold]{state.session_id}[/bold]\nInteractive mode is active.\nType empty input when prompted to stop.",
+            title="Hexi Chat",
+            border_style="green",
+        )
+    )
+
+    while state.status in {"running", "waiting_input"} and state.step_index < state.max_steps:
+        override: str | None = None
+        if state.status == "waiting_input":
+            override = typer.prompt("Agent requested input").strip() or None
+            if not override:
+                state = sessions.cancel(state.session_id)
+                break
+
+        step_result = sessions.run_step(session_id=state.session_id, task_override=override)
+        state = step_result.state
+
+        if state.status in {"completed", "failed", "cancelled"}:
+            break
+
+        if not typer.confirm("Continue to another step?", default=False):
+            state = sessions.cancel(state.session_id)
+            break
+
+        next_task = typer.prompt(
+            "Optional next instruction (blank keeps auto-continue task)",
+            default="",
+        ).strip()
+        if next_task:
+            state = sessions.set_current_task(state.session_id, next_task)
+
+    summary = Table(show_header=False)
+    summary.add_row("Session", state.session_id)
+    summary.add_row("Status", state.status)
+    summary.add_row("Stop reason", state.stop_reason)
+    summary.add_row("Steps", str(state.step_index))
+    console.print(Panel(summary, title="Hexi Chat Result", border_style="green"))
+    raise typer.Exit(code=0 if state.status == "completed" else 1)
+
+
 @app.command("run", help="Execute one Hexi agent step for a task and emit structured events.")
 def run_cmd(task: str) -> None:
     """Run one model-planned step and exit."""
-    try:
-        ws, memory = _workspace_and_memory()
-    except RuntimeError as exc:
-        _error_and_exit(str(exc))
+    ws, memory = _workspace_and_memory()
     memory.ensure_initialized()
     config = memory.load_model_config()
-    _trace(f"Workspace root: {ws.repo_root()}")
-    _trace(f"Loaded provider={config.provider}, model={config.model}")
-    memory.apply_api_key_to_env(config.provider)
-    model = _pick_model(config.provider)
 
     console.print(
         Panel(
@@ -698,13 +821,7 @@ def run_cmd(task: str) -> None:
         )
     )
 
-    service = RunStepService(
-        model=model,
-        workspace=ws,
-        executor=LocalExec(),
-        events=ConsoleEventSink(verbose=GLOBAL_VERBOSE),
-        memory=memory,
-    )
+    service = _build_step_service(ws, memory)
     result = service.run_once(task)
     raise typer.Exit(code=0 if result.success else 1)
 
@@ -712,12 +829,10 @@ def run_cmd(task: str) -> None:
 @app.command("diff", help="Print git diff for the current repository.")
 def diff_cmd() -> None:
     """Show working tree diff."""
-    try:
-        ws, _ = _workspace_and_memory()
-    except RuntimeError as exc:
-        _error_and_exit(str(exc))
+    ws, _ = _workspace_and_memory()
     diff = ws.git_diff(max_chars=20000)
-    console.print(Panel(diff or "(no changes)", title="Git Diff", border_style="magenta"))
+    title = "Git Diff" if ws.is_git_repo() else "Workspace Changes (No Git)"
+    console.print(Panel(diff or "(no changes)", title=title, border_style="magenta"))
 
 
 @app.command("doctor", help="Run environment, config, and credential diagnostics (optionally with live model probe).")

@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project follows Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+- Runtime protocol primitives for transport-ready envelopes:
+  - `RuntimeEvent` (session/run/sequence envelope around emitted events)
+  - `SessionState` for resumable loop state.
+- Canonical runtime JSON schemas:
+  - `docs/contracts/runtime_event.schema.json`
+  - `docs/contracts/session_state.schema.json`
+- File-backed session storage under `.hexi/sessions/<session_id>/`:
+  - `state.json`
+  - `events.jsonl`
+- New supervised loop service (`RunLoopService`) built on repeated one-step execution.
+- New session application service (`SessionService`) that centralizes loop/session persistence orchestration.
+- New read-oriented session query service (`SessionQueryService`) for listing sessions and reading persisted state/events through ports.
+- New CLI commands:
+  - `hexi loop "<task>" --max-steps N`
+  - `hexi chat` (interactive operator-supervised loop shell)
+- New tests for runtime protocol, loop service, session persistence, and CLI loop/chat paths.
+
+### Changed
+- `hexi loop` and `hexi chat` now use `SessionService` from core so CLI remains a thinner transport adapter.
+
 ## [0.3.0] - 2026-02-20
 
 ### Added

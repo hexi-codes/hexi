@@ -5,8 +5,11 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from hexi.cli import _copy_template, app
-from hexi.core.domain import ModelConfig, StepResult
+from hexi.cli import _copy_template, _workspace_and_memory, app
+import json
+
+from hexi.core.domain import Event, ModelConfig, StepResult
+from hexi.core.runtime import SessionState
 
 runner = CliRunner()
 
@@ -17,6 +20,9 @@ class FakeWS:
 
     def repo_root(self) -> Path:
         return self._root
+
+    def is_git_repo(self) -> bool:
+        return True
 
     def git_diff(self, max_chars: int) -> str:
         return "diff-content"
@@ -146,6 +152,14 @@ def test_copy_template_uses_packaged_resources_when_local_roots_missing(
     assert (destination / ".hexi" / "config.toml").exists()
 
 
+def test_workspace_and_memory_bootstraps_without_git(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(tmp_path)
+    ws, memory = _workspace_and_memory()
+    assert ws.repo_root() == tmp_path.resolve()
+    assert ws.is_git_repo() is False
+    assert memory.hexi_dir == tmp_path / ".hexi"
+
+
 def test_cli_apply_executes_valid_plan(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     ws = FakeWS(tmp_path)
     mem = FakeMemory(tmp_path)
@@ -187,3 +201,139 @@ def test_cli_apply_fails_on_invalid_plan(tmp_path: Path) -> None:
     result = runner.invoke(app, ["apply", "--plan", str(bad_file)])
     assert result.exit_code == 1
     assert "Apply Failed" in result.stdout
+
+
+class FakeLoopMemory(FakeMemory):
+    def __init__(self, root: Path) -> None:
+        super().__init__(root)
+        self.hexi_dir = root / ".hexi"
+        self.hexi_dir.mkdir(parents=True, exist_ok=True)
+
+
+class FakeSessionService:
+    def __init__(self) -> None:
+        self._used = False
+
+    def start(self, task: str, max_steps: int) -> SessionState:
+        return SessionState(
+            session_id="sess-test",
+            initial_task=task,
+            current_task=task,
+            step_index=0,
+            max_steps=max_steps,
+            status="running",
+            stop_reason="none",
+            last_success=None,
+            created_at="2026-02-22T00:00:00+00:00",
+            updated_at="2026-02-22T00:00:00+00:00",
+        )
+
+    def run_step(self, session_id: str, task_override: str | None = None):  # type: ignore[no-untyped-def]
+        state = self.start(task="x", max_steps=1)
+        if self._used:
+            return type("StepResult", (), {"state": state, "events_count": 0})()
+        self._used = True
+        state.step_index = 1
+        state.status = "completed"
+        state.stop_reason = "goal_reached"
+        state.last_success = True
+        return type("StepResult", (), {"state": state, "events_count": 0})()
+
+    def cancel(self, session_id: str) -> SessionState:
+        state = self.start(task="x", max_steps=1)
+        state.status = "cancelled"
+        state.stop_reason = "cancelled"
+        return state
+
+    def set_current_task(self, session_id: str, task: str) -> SessionState:
+        state = self.start(task=task, max_steps=1)
+        state.current_task = task
+        return state
+
+
+def test_cli_loop_runs_single_supervised_iteration(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    ws = FakeWS(tmp_path)
+    mem = FakeLoopMemory(tmp_path)
+    monkeypatch.setattr("hexi.cli._workspace_and_memory", lambda: (ws, mem))
+    monkeypatch.setattr("hexi.cli._build_session_service", lambda ws, memory: FakeSessionService())
+
+    result = runner.invoke(app, ["loop", "do one thing", "--max-steps", "2"])
+    assert result.exit_code == 0
+    assert "Loop finished: session=sess-test status=completed" in result.stdout
+
+
+def test_cli_chat_supports_interactive_quit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    ws = FakeWS(tmp_path)
+    mem = FakeLoopMemory(tmp_path)
+    monkeypatch.setattr("hexi.cli._workspace_and_memory", lambda: (ws, mem))
+    monkeypatch.setattr("hexi.cli._build_session_service", lambda ws, memory: FakeSessionService())
+
+    # First prompt is task, then continue prompt. "n" exits after first step.
+    result = runner.invoke(app, ["chat", "--max-steps", "2"], input="build test\nn\n")
+    assert result.exit_code == 0
+    assert "Hexi Chat Result" in result.stdout
+
+
+class FakeStepRunner:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def run_once(self, task: str) -> StepResult:
+        self.calls += 1
+        events = [
+            Event(type="progress", one_line_summary=f"running {task}", blocking=False, payload={}),
+            Event(type="done", one_line_summary="done", blocking=False, payload={"success": True}),
+        ]
+        return StepResult(success=True, events=events)
+
+
+def test_cli_loop_writes_session_state_and_events(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    ws = FakeWS(tmp_path)
+    mem = FakeLoopMemory(tmp_path)
+    step_runner = FakeStepRunner()
+
+    monkeypatch.setattr("hexi.cli._workspace_and_memory", lambda: (ws, mem))
+    monkeypatch.setattr("hexi.cli._build_step_service", lambda ws, memory: step_runner)
+
+    result = runner.invoke(app, ["loop", "ship one test", "--max-steps", "2"])
+    assert result.exit_code == 0
+    assert "Loop finished: session=" in result.stdout
+
+    sessions_root = tmp_path / ".hexi" / "sessions"
+    session_dirs = [p for p in sessions_root.iterdir() if p.is_dir()]
+    assert len(session_dirs) == 1
+    state_file = session_dirs[0] / "state.json"
+    events_file = session_dirs[0] / "events.jsonl"
+    assert state_file.exists()
+    assert events_file.exists()
+
+    state = json.loads(state_file.read_text(encoding="utf-8"))
+    assert state["status"] == "completed"
+    assert state["step_index"] == 1
+
+    event_lines = [json.loads(line) for line in events_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(event_lines) == 2
+    assert event_lines[0]["seq"] == 1
+    assert event_lines[1]["seq"] == 2
+
+
+class WaitingSessionService(FakeSessionService):
+    def run_step(self, session_id: str, task_override: str | None = None):  # type: ignore[no-untyped-def]
+        state = self.start(task="x", max_steps=1)
+        state.step_index = 1
+        state.status = "waiting_input"
+        state.stop_reason = "blocking_question"
+        state.last_success = False
+        return type("StepResult", (), {"state": state, "events_count": 0})()
+
+
+def test_cli_chat_waiting_input_blank_cancels(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    ws = FakeWS(tmp_path)
+    mem = FakeLoopMemory(tmp_path)
+    monkeypatch.setattr("hexi.cli._workspace_and_memory", lambda: (ws, mem))
+    monkeypatch.setattr("hexi.cli._build_session_service", lambda ws, memory: WaitingSessionService())
+
+    # task prompt, then blank answer to blocking input -> cancel.
+    result = runner.invoke(app, ["chat", "--max-steps", "2"], input="task\n\n")
+    assert result.exit_code == 1
+    assert "Hexi Chat Result" in result.stdout

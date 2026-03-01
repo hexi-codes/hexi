@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "initial_task",
+    "current_task",
+    "step_index",
+    "max_steps",
+    "status",
+    "stop_reason",
+    "last_success",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "session_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "initial_task": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "current_task": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "step_index": { "type": "integer", "minimum": 0 },
+    "max_steps": { "type": "integer", "minimum": 1, "maximum": 50 },
+    "status": {
+      "type": "string",
+      "enum": ["running", "waiting_input", "completed", "failed", "cancelled"]
+    },
+    "stop_reason": {
+      "type": "string",
+      "enum": ["goal_reached", "max_steps", "blocking_question", "error", "cancelled", "none"]
+    },
+    "last_success": {
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "null" }
+      ]
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}

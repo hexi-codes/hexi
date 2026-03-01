@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "run_id",
+    "seq",
+    "ts",
+    "type",
+    "one_line_summary",
+    "blocking",
+    "payload"
+  ],
+  "properties": {
+    "session_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "run_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "seq": { "type": "integer", "minimum": 1 },
+    "ts": { "type": "string", "format": "date-time" },
+    "type": {
+      "type": "string",
+      "enum": [
+        "progress",
+        "question",
+        "review",
+        "artifact",
+        "error",
+        "done",
+        "log_chunk",
+        "diff",
+        "command_status",
+        "question_choice",
+        "input_request"
+      ]
+    },
+    "one_line_summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "blocking": { "type": "boolean" },
+    "payload": { "type": "object", "additionalProperties": true }
+  }
+}

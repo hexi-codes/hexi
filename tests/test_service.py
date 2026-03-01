@@ -71,6 +71,12 @@ class FakeWorkspace:
     def git_diff(self, max_chars: int) -> str:
         return "diff --git a/a.txt b/a.txt\n+change"[:max_chars]
 
+    def is_git_repo(self) -> bool:
+        return True
+
+    def changed_files(self) -> list[str]:
+        return []
+
 
 class FakeExec:
     def __init__(self, rc: int = 0) -> None:
@@ -222,3 +228,40 @@ def test_service_executes_list_and_search_actions() -> None:
     summaries = [e.one_line_summary for e in events.emitted if e.type == "artifact"]
     assert any(s.startswith("Listed files") for s in summaries)
     assert any(s.startswith("Searched 'alpha'") for s in summaries)
+
+
+def test_service_review_payload_includes_filesystem_mode_and_changed_files() -> None:
+    class FilesystemWorkspace(FakeWorkspace):
+        def __init__(self) -> None:
+            super().__init__()
+            self._changed: list[str] = []
+
+        def write_text(self, path: str, content: str) -> None:
+            super().write_text(path, content)
+            self._changed.append(path)
+
+        def git_status(self) -> str:
+            return "[filesystem mode] no git repository; changed_files=notes.txt"
+
+        def git_diff(self, max_chars: int) -> str:
+            return "[filesystem mode] git diff unavailable (not a git repository)"
+
+        def is_git_repo(self) -> bool:
+            return False
+
+        def changed_files(self) -> list[str]:
+            return list(self._changed)
+
+    plan = {"summary": "write once", "actions": [{"kind": "write", "path": "notes.txt", "content": "ok"}]}
+    memory = FakeMemory()
+    events = FakeEvents()
+    workspace = FilesystemWorkspace()
+    executor = FakeExec(rc=0)
+    model = StaticModel(json.dumps(plan))
+
+    result = RunStepService(model, workspace, executor, events, memory).run_once("do work")
+
+    assert result.success is True
+    review = next(e for e in events.emitted if e.type == "review")
+    assert review.payload["workspace_mode"] == "filesystem"
+    assert review.payload["changed_files"] == ["notes.txt"]

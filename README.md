@@ -116,6 +116,8 @@ poe publish-pypi      # upload dist/* to PyPI
 - `hexi new` : scaffold a project from built-in Hexi templates (non-interactive by default)
 - `hexi demo` : fancy interactive flow with random/model-generated ideas and template scaffolding
 - `hexi run "<task>"` : execute one agent step and emit structured events
+- `hexi loop "<task>" --max-steps N` : supervised multi-step loop built from repeated single-step runs
+- `hexi chat` : interactive loop shell for local end-to-end validation
 - `hexi apply --plan plan.json` : execute a validated ActionPlan file directly (debug/replay mode)
 - `hexi diff` : show current git diff
 - `hexi doctor` : verbose diagnostics; use `--probe-model` for live “What model are you?” check

@@ -21,10 +21,11 @@ def resolve_repo_path(repo_root: Path, requested: str) -> Path:
 class LocalGitWorkspace:
     def __init__(self, cwd: Path) -> None:
         self._cwd = cwd
-        self._repo_root = self._discover_repo_root(cwd)
+        self._repo_root, self._is_git_repo = self._discover_repo_root(cwd)
+        self._changed_files: set[str] = set()
 
     @staticmethod
-    def _discover_repo_root(cwd: Path) -> Path:
+    def _discover_repo_root(cwd: Path) -> tuple[Path, bool]:
         proc = subprocess.run(
             ["git", "rev-parse", "--show-toplevel"],
             cwd=cwd,
@@ -33,11 +34,17 @@ class LocalGitWorkspace:
             check=False,
         )
         if proc.returncode != 0:
-            raise RuntimeError("not a git repository")
-        return Path(proc.stdout.strip()).resolve()
+            return cwd.resolve(), False
+        return Path(proc.stdout.strip()).resolve(), True
 
     def repo_root(self) -> Path:
         return self._repo_root
+
+    def is_git_repo(self) -> bool:
+        return self._is_git_repo
+
+    def changed_files(self) -> list[str]:
+        return sorted(self._changed_files)
 
     def read_text(self, path: str, max_chars: int) -> str:
         p = resolve_repo_path(self._repo_root, path)
@@ -50,6 +57,7 @@ class LocalGitWorkspace:
         p = resolve_repo_path(self._repo_root, path)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content, encoding="utf-8")
+        self._changed_files.add(p.resolve().relative_to(self._repo_root).as_posix())
 
     def list_files(self, path: str | None, glob_pattern: str | None, limit: int) -> list[str]:
         if limit < 1:
@@ -108,6 +116,11 @@ class LocalGitWorkspace:
         return out
 
     def git_status(self) -> str:
+        if not self._is_git_repo:
+            if not self._changed_files:
+                return "[filesystem mode] no git repository; no tracked changes in current run"
+            changed = ", ".join(sorted(self._changed_files))
+            return f"[filesystem mode] no git repository; changed_files={changed}"
         proc = subprocess.run(
             ["git", "status", "--short"],
             cwd=self._repo_root,
@@ -118,6 +131,12 @@ class LocalGitWorkspace:
         return proc.stdout.strip()
 
     def git_diff(self, max_chars: int) -> str:
+        if not self._is_git_repo:
+            if not self._changed_files:
+                return "[filesystem mode] git diff unavailable (not a git repository)"
+            lines = ["[filesystem mode] git diff unavailable (not a git repository)", "changed_files:"]
+            lines.extend(f"- {p}" for p in sorted(self._changed_files))
+            return "\n".join(lines)[:max_chars]
         proc = subprocess.run(
             ["git", "diff", "--"],
             cwd=self._repo_root,

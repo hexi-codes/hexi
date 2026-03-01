@@ -3,8 +3,6 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-import pytest
-
 from hexi.adapters.workspace_local_git import LocalGitWorkspace
 
 
@@ -37,9 +35,20 @@ def test_workspace_git_status_and_diff(tmp_path: Path) -> None:
     assert "changed" in diff
 
 
-def test_workspace_requires_git_repo(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError):
-        LocalGitWorkspace(tmp_path)
+def test_workspace_supports_non_git_mode(tmp_path: Path) -> None:
+    ws = LocalGitWorkspace(tmp_path)
+    assert ws.repo_root() == tmp_path.resolve()
+    assert ws.is_git_repo() is False
+
+    ws.write_text("notes.txt", "hello")
+    status = ws.git_status()
+    diff = ws.git_diff(max_chars=10000)
+
+    assert "filesystem mode" in status
+    assert "notes.txt" in status
+    assert "filesystem mode" in diff
+    assert "notes.txt" in diff
+    assert ws.changed_files() == ["notes.txt"]
 
 
 def test_workspace_list_files_and_search_text(tmp_path: Path) -> None:
